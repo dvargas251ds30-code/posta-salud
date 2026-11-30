@@ -32,9 +32,26 @@ public function personalMedico(): HasOne
      */
     protected function casts(): array
     {
+        
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
+    public const ROLES = [
+    'administrador'   => 'Administrador',
+    'personal_medico' => 'Personal médico',
+    'recepcion'       => 'Recepción',
+];
+ 
+public function tieneRol(string ...$roles): bool
+{
+    return in_array($this->rol, $roles, true);
+}
+ 
+public function nombreRol(): string
+{
+    return self::ROLES[$this->rol] ?? 'Sin rol';
+}
+
 }
