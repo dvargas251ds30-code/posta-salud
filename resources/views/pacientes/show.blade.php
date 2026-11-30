@@ -37,4 +37,17 @@
 
     <a href="{{ route('pacientes.index') }}">Volver al listado</a>
 </div>
+@if (auth()->user()->tieneRol('administrador', 'recepcion'))
+    <a href="{{ route('pacientes.edit', $paciente) }}" role="button">Editar</a>
+@endif
+ 
+@if (auth()->user()->tieneRol('administrador'))
+    <form method="POST" action="{{ route('pacientes.destroy', $paciente) }}"
+          onsubmit="return confirm('¿Eliminar a este paciente?')">
+        @csrf
+        @method('DELETE')
+        <button type="submit" class="secondary">Eliminar</button>
+    </form>
+@endif
+
 @endsection

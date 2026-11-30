@@ -43,6 +43,9 @@
             @endforelse
         </tbody>
     </table>
+@if (auth()->user()->tieneRol('administrador', 'recepcion'))
+    <a href="{{ route('pacientes.create') }}" role="button">+ Registrar paciente</a>
+@endif
 
     {{ $pacientes->links() }}
 @endsection

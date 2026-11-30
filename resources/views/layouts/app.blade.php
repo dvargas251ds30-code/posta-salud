@@ -57,5 +57,9 @@ nav button { margin: 0; padding: .35rem .9rem; }
     <footer class="container">
         <small>DSI406 · Tecnología Backend · IES Túpac Amaru</small>
     </footer>
+    @if (auth()->user()->tieneRol('administrador'))
+    <li><a href="{{ route('personal-medico.index') }}">Personal médico</a></li>
+@endif
+
 </body>
 </html>
