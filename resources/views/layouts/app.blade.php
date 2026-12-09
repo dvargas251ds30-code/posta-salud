@@ -34,6 +34,8 @@ nav button { margin: 0; padding: .35rem .9rem; }
                 @if (auth()->user()?->tieneRol('administrador'))
     <li><a href="{{ route('personal-medico.index') }}">Personal médico</a></li>
     <li><a href="{{ route('usuarios.index') }}">Usuarios</a></li>
+    <li><a href="{{ route('citas.index') }}">Citas</a></li>
+
 @endif
                 <li><a href="#">Citas</a></li>
                 <li><a href="#">Atenciones</a></li>
