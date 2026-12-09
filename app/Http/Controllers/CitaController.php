@@ -15,47 +15,42 @@ use Illuminate\Validation\Rule;
 
 class CitaController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
-{
-    $request->validate([
-        'fecha'  => ['nullable', 'date_format:Y-m-d'],
-        'estado' => ['nullable', Rule::in(Cita::ESTADOS)],
-        'medico' => ['nullable', 'integer'],
-    ], [
-        'fecha.date_format' => 'La fecha del filtro no es válida.',
-        'estado.in'         => 'El estado del filtro no es válido.',
-    ]);
- 
-    $citas = Cita::query()
-        ->visiblesPara($request->user())
-        ->with(['paciente', 'personalMedico'])
-        ->when($request->filled('fecha'),
-            fn ($q) => $q->delDia(Carbon::parse($request->input('fecha'))))
-        ->when($request->filled('estado'),
-            fn ($q) => $q->where('estado', $request->input('estado')))
-        ->when($request->filled('medico'),
-            fn ($q) => $q->where('personal_medico_id', $request->input('medico')))
-        ->when($request->filled('buscar'), function ($q) use ($request) {
-            $buscar = trim($request->input('buscar'));
-            $q->whereHas('paciente', function ($p) use ($buscar) {
-                $p->where(function ($p) use ($buscar) {
-                    $p->where('apellidos', 'ilike', "%$buscar%")
-                      ->orWhere('dni', 'like', "$buscar%");
+    {
+        $request->validate([
+            'fecha' => ['nullable', 'date_format:Y-m-d'],
+            'estado' => ['nullable', Rule::in(Cita::ESTADOS)],
+            'medico' => ['nullable', 'integer'],
+        ], [
+            'fecha.date_format' => 'La fecha del filtro no es válida.',
+            'estado.in' => 'El estado del filtro no es válido.',
+        ]);
+
+        $citas = Cita::query()
+            ->visiblesPara($request->user())
+            ->with(['paciente', 'personalMedico'])
+            ->when($request->filled('fecha'), fn ($q) => $q->delDia(Carbon::parse($request->input('fecha'))))
+            ->when($request->filled('estado'), fn ($q) => $q->where('estado', $request->input('estado')))
+            ->when($request->filled('medico'), fn ($q) => $q->where('personal_medico_id', $request->input('medico')))
+            ->when($request->filled('buscar'), function ($q) use ($request) {
+                $buscar = trim($request->input('buscar'));
+                $q->whereHas('paciente', function ($p) use ($buscar) {
+                    $p->where(function ($p) use ($buscar) {
+                        $p->where('apellidos', 'ilike', "%$buscar%")
+                            ->orWhere('dni', 'like', "$buscar%");
+                    });
                 });
-            });
-        })
-        ->orderByDesc('fecha_hora')
-        ->paginate(15)
-        ->withQueryString();
- 
-    return view('citas.index', [
-        'citas'   => $citas,
-        'medicos' => PersonalMedico::orderBy('apellidos')->get(),
-    ]);
-}
+            })
+            ->orderByDesc('fecha_hora')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('citas.index', [
+            'citas' => $citas,
+            'medicos' => PersonalMedico::orderBy('apellidos')->get(),
+        ]);
+    }
+
 
 
     /**
@@ -112,26 +107,64 @@ private function datosDe(CitaRequest $request): array
     /**
      * Display the specified resource.
      */
-    public function show(Cita $cita)
-    {
-        //
+ public function show(Cita $cita)
+{
+    Gate::authorize('view', $cita);
+ 
+    $cita->load(['paciente', 'personalMedico', 'atencion']);
+ 
+    return view('citas.show', compact('cita'));
+}
+ 
+public function edit(Cita $cita)
+{
+    if (! $cita->esEditable()) {
+        return $this->rechazarEdicion($cita);
     }
+ 
+    return view('citas.edit', $this->datosFormulario(
+        $cita, $cita->fecha_hora->toDateString(), $cita->fecha_hora->format('H:i')));
+}
+ 
+public function update(UpdateCitaRequest $request, Cita $cita)
+{
+    if (! $cita->esEditable()) {
+        return $this->rechazarEdicion($cita);
+    }
+ 
+    $cita->update($this->datosDe($request));
+ 
+    return redirect()->route('citas.show', $cita)
+        ->with('ok', 'Cita actualizada correctamente.');
+}
+ 
+public function cambiarEstado(Request $request, Cita $cita)
+{
+    Gate::authorize('cambiarEstado', $cita);
+ 
+    $nuevo = $request->validate([
+        'estado' => ['required', Rule::in(Cita::ESTADOS)],
+    ], [
+        'estado.required' => 'Indica el nuevo estado.',
+        'estado.in'       => 'El estado indicado no es válido.',
+    ])['estado'];
+ 
+    if (! in_array($nuevo, $cita->transicionesPermitidas(), true)) {
+        return back()->with('error',
+            "No se puede pasar de «{$cita->estado}» a «{$nuevo}».");
+    }
+ 
+    $cita->update(['estado' => $nuevo]);
+ 
+    return back()->with('ok', "La cita ahora está {$nuevo}.");
+}
+ 
+private function rechazarEdicion(Cita $cita)
+{
+    return redirect()->route('citas.show', $cita)->with('error',
+        'Una cita atendida o cancelada ya no se puede editar.');
+}
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Cita $cita)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateCitaRequest $request, Cita $cita)
-    {
-        //
-    }
 
     /**
      * Remove the specified resource from storage.
