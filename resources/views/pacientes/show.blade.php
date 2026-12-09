@@ -25,6 +25,11 @@
     <div class="acciones">
         <a href="{{ route('pacientes.edit', $paciente) }}" role="button">Editar</a>
         <a href="{{ route('pacientes.index') }}">Volver al listado</a>
+        @if (auth()->user()->tieneRol('administrador', 'recepcion'))
+    <a href="{{ route('citas.create', ['paciente' => $paciente->id]) }}"
+       role="button">Programar cita</a>
+@endif
+
     </div>
     <div class="acciones">
     <a href="{{ route('pacientes.edit', $paciente) }}" role="button">Editar</a>
