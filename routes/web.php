@@ -6,6 +6,7 @@ use App\Http\Controllers\SesionController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UsuarioController;
  use App\Http\Controllers\CitaController;
+ use App\Http\Controllers\AgendaController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [SesionController::class, 'create'])
@@ -54,6 +55,7 @@ Route::middleware('auth')->group(function () {
    Route::patch('citas/{cita}/estado', [CitaController::class, 'cambiarEstado'])->name('citas.estado');
 Route::resource('citas', CitaController::class)
     ->only(['index', 'show']);
+Route::get('agenda', [AgendaController::class, 'index'])->name('agenda');
 
 
 });
