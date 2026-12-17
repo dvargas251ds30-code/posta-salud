@@ -85,3 +85,40 @@ Comando: php artisan migrate:fresh --seed
 | admin@posta.test      | administrador   | password   |
 | medico@posta.test     | personal_medico | password   |
 | recepcion@posta.test  | recepcion       | password   |
+
+# Sistema web de la Posta de Salud Comunitaria
+
+Proyecto integrador de **DSI406 · Tecnología Backend** (Laravel + PostgreSQL), desarrollado en el IES Público Túpac Amaru.
+
+## Requisitos
+- PHP 8.3 o superior con `pdo_pgsql` y `pgsql`
+- Composer 2 y PostgreSQL
+- Zona horaria configurada en `APP_TIMEZONE=America/Lima`
+
+## Instalación
+1. `git clone https://github.com/TU-USUARIO/posta-salud.git`
+2. `cd posta-salud`
+3. `composer install`
+4. `copy .env.example .env` (y completar `DB_PASSWORD` y `APP_TIMEZONE=America/Lima`)
+5. `php artisan key:generate`
+6. Crear la base de datos `posta_salud` en PostgreSQL
+7. `php artisan config:clear`
+8. `php artisan migrate:fresh --seed`
+9. `php artisan serve`
+
+## Módulo Citas · Permisos por rol (Guía 06)
+
+| Acción | Administrador | Personal médico | Recepción | Requerimientos |
+| :--- | :---: | :---: | :---: | :--- |
+| Ver citas (listado y ficha) | ✔ todas | ✔ solo las suyas | ✔ todas | RF13 |
+| Programar y editar citas | ✔ | ✖ | ✔ | RF10, RN02–RN04, RN06 |
+| Confirmar o cancelar | ✔ | ✔ solo las suyas | ✔ | RF12 |
+| Consultar la agenda del día | ✔ cualquier profesional | ✔ la suya | ✔ cualquier profesional | RF13 |
+
+## Reglas de negocio implementadas (Módulo Citas)
+- **RN02 (Duración y no cruce de horarios):** Cada cita dura 30 minutos (`DURACION_MINUTOS = 30`). El sistema rechaza cruces de horario tanto para el profesional como para el paciente usando desigualdades estrictas (`fecha_hora < $fin` y `fecha_hora_fin > $inicio`), excluyendo citas canceladas y excluyendo la propia cita al editar (`whereKeyNot`).
+- **RN03 (Nada en el pasado):** No se permite programar ni reagendar citas en una fecha u hora pasada respecto a `now()` en `America/Lima`.
+- **RN04 (Solo profesionales activos):** El personal médico inactivo no aparece para nuevas asignaciones y es rechazado en servidor si se intenta asignar.
+- **RN06 (Cita cerrada, cita bloqueada):** Las citas en estado `atendida` o `cancelada` no se pueden editar ni cambiar a otro estado desde la gestión de citas.
+
+Autor: TU NOMBRE COMPLETO
